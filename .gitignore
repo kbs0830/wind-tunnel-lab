@@ -1,0 +1,6 @@
+.venv/
+.warp-cache/
+__pycache__/
+.pytest_cache/
+*.pyc
+results/raw/
