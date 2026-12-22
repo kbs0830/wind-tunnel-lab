@@ -58,8 +58,8 @@ CASES = {
                      warm=90, secs=14, block=100, scale=3.0, cs=0.0),
     "airfoil": dict(title="機翼（NACA 4412，仰角 14°）", sub="Re = 5,000（真飛機是幾百萬以上）", um=0.06, size=360, re=5000,
                     body=polygon(naca4(360, 0.04, 0.4, 0.12, 14, 250, 400)), warm=8, secs=14, block=60, scale=26.0, cs=0.1),
-    "train": dict(title="高速列車外形（自己畫的形狀）", sub="Re = 3,000（以車高算；真車約一千萬以上）", um=0.06, size=130, re=3000,
-                  body=polygon(train(170, 14, 880, 130)), warm=35, secs=14, block=60, scale=12.0, cs=0.12, wall=True),
+    "train": dict(title="高速列車外形（自己畫的形狀）", sub="Re = 1,000（以車高算；真車約一千萬以上）。上下是風洞的牆", um=0.05, size=130, re=1000,
+                  body=polygon(train(170, 14, 880, 130)), warm=25, secs=14, block=60, scale=10.0, cs=0.16, wall=True),
 }
 
 
@@ -89,7 +89,7 @@ def main(name):
     d = ImageDraw.Draw(label)
     d.text((36, 28), c["title"], font=big, fill=240)
     d.text((36, 72), c["sub"], font=small, fill=170)
-    d.text((36, NY - 46), "示意，不能當工程依據　·　藍：順時針轉　橘：逆時針轉", font=small, fill=170)
+    d.text((36, 102 if c.get("wall") else NY - 46), "示意，不能當工程依據　·　藍：順時針轉　橘：逆時針轉", font=small, fill=170)
     alpha = np.asarray(label, float)[..., None] / 255
     out = ROOT / "media" / f"{name}.mp4"
     ff = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -100,6 +100,8 @@ def main(name):
         s.advance()
         g.tick()
         _, u, w = s.fields()
+        if not np.isfinite(u).all():
+            raise FloatingPointError(f"發散，第 {s.t} 步")
         u, w = np.where(s.solid, 0, u), np.where(s.solid, 0, w)
         om = (np.gradient(w, axis=1) - np.gradient(u, axis=0)) * c["size"] / c["um"] / c["scale"]
         img = table[((np.tanh(om) * 0.5 + 0.5) * 1023).astype(int)][::-1]

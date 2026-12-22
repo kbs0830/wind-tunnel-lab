@@ -1,0 +1,24 @@
+[20:00:05] 可用 8.7 GB → scripts/demo.py airfoil
+airfoil tau 0.513 steps 73200 548 KB {'max_temp_c': 51.81, 'max_vram_total_mb': 2936.0, 'max_rss_mb': 287, 'max_burst_s': 100.1, 'rests': 1} 
+（結束碼 0）
+[20:03:30] 可用 10.9 GB → scripts/demo.py train
+C:\Users\user\Desktop\wind-tunnel-lab\scripts\demo.py:105: RuntimeWarning: invalid value encountered in cast
+  img = table[((np.tanh(om) * 0.5 + 0.5) * 1023).astype(int)][::-1]
+Traceback (most recent call last):
+  File "C:\Users\user\Desktop\wind-tunnel-lab\scripts\demo.py", line 117, in <module>
+    main(a)
+    ~~~~^^^
+  File "C:\Users\user\Desktop\wind-tunnel-lab\scripts\demo.py", line 105, in main
+    img = table[((np.tanh(om) * 0.5 + 0.5) * 1023).astype(int)][::-1]
+          ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+IndexError: index -9223372036854775808 is out of bounds for axis 0 with size 1024 
+（結束碼 1）
+[20:05:50] 可用 14.5 GB → scripts/demo.py cylinder
+cylinder tau 0.572 steps 128400 450 KB {'max_temp_c': 55.09, 'max_vram_total_mb': 3027.0, 'max_rss_mb': 288, 'max_burst_s': 93.3, 'rests': 0} 
+（結束碼 0）
+[20:07:33] 可用 13.4 GB → scripts/bench.py
+10 200400 {'gpu': [3349, 3421, 3498], 'cpu1': [98, 352, 438], 'cpu6': [332, 762, 1098]} 中位數 x4.5，對 CPU 最快一次 x3.1
+20 800800 {'gpu': [4518, 4852, 4868], 'cpu1': [30, 50, 150], 'cpu6': [92, 139, 287]} 中位數 x34.9，對 CPU 最快一次 x16.9
+28 1569120 {'gpu': [3621, 5169, 5190], 'cpu1': [34, 100, 185], 'cpu6': [20, 107, 161]} 中位數 x48.5，對 CPU 最快一次 x32.1
+40 3201600 {'gpu': [5313, 5349, 5352], 'cpu1': [93, 151, 241], 'cpu6': [153, 191, 226]} 中位數 x28.1，對 CPU 最快一次 x23.7 
+（結束碼 0）

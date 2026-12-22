@@ -41,7 +41,7 @@ def convergence():
         ax.text(20, band[0], "文獻範圍", color=INK2, va="top", fontsize=10.5)
         ax.plot(ds, y, "-o", color=BLUE, lw=2, ms=8, mec=SURF, mew=2)
         for i, v in enumerate(y):
-            ax.annotate(f"{v:.4f}" if k == "St" else f"{v:.3f}", (ds[i], v), (0, 11), textcoords="offset points", ha="center", color=INK, fontsize=11)
+            ax.annotate(f"{v:.4f}" if k == "St" else f"{v:.3f}", (ds[i], v), (8 if k == "Cd_max" else 0, 11), textcoords="offset points", ha="left" if k == "Cd_max" and i < 3 else "center", color=INK, fontsize=11)
         dress(ax, ds)
         ax.set(title=t, xlabel="圓柱直徑切成幾格", ylim=lim, xlim=(16, 200))
     fig.suptitle("格子切越細，三個數字都停在文獻範圍附近（管道圓柱，Re=100）", x=0.01, ha="left", fontsize=15)
@@ -65,19 +65,23 @@ def strouhal():
 
 def speed():
     b = j("bench")
-    fig, ax = plt.subplots(figsize=(8.6, 4.8))
-    x = [r["cells"] / 1e6 for r in b["rows"]]
-    for k, c, n in (("gpu", BLUE, "RTX 3070"), ("cpu6", ORANGE, "CPU 6 執行緒"), ("cpu1", AQUA, "CPU 1 執行緒")):
-        y = [r[k]["mlups"] for r in b["rows"]]
-        ax.plot(x, y, "-o", color=c, lw=2, ms=8, mec=SURF, mew=2, label=n)
-        ax.text(x[-1] * 1.12, y[-1], f"{n}\n{y[-1]:,.0f}", color=INK, va="center")
+    fig, ax = plt.subplots(figsize=(8.8, 5))
+    x = np.array([r["cells"] / 1e6 for r in b["rows"]])
+    for k, c, n in (("gpu", BLUE, "RTX 3070"), ("cpu6", ORANGE, "CPU 6 執行緒")):
+        y, lo, hi = (np.array([r[k][m] for r in b["rows"]]) for m in ("mlups", "min", "max"))
+        ax.fill_between(x, lo, hi, color=c, alpha=0.18, lw=0)
+        ax.plot(x, y, "-o", color=c, lw=2, ms=8, mec=SURF, mew=2)
+        ax.text(x[-1] * 1.12, y[-1], n, color=INK, va="center")
+        for u, v in zip(x, y):
+            ax.annotate(f"{v:,.0f}", (u, v), (0, 11), textcoords="offset points", ha="center", color=INK, fontsize=11)
     ax.set_yscale("log")
     ax.set_xscale("log")
     ax.set_xticks(x, [f"{v * 100:.0f} 萬" for v in x])
+    ax.set_yticks([10, 100, 1000, 10000], ["10", "100", "1,000", "10,000"])
     ax.minorticks_off()
-    ax.set(xlim=(x[0] * 0.85, x[-1] * 2.4), xlabel="格子總數", ylabel="每秒更新幾百萬格（對數刻度）",
-           title=f"同一題，顯卡比 CPU 6 執行緒快 {b['rows'][-1]['speedup_vs_cpu6']:.0f} 倍（{x[-1] * 100:.0f} 萬格）")
-    ax.legend(frameon=False, loc="upper left", labelcolor=INK2, ncols=3, bbox_to_anchor=(0, 0.62))
+    ax.set(xlim=(x[0] * 0.85, x[-1] * 2.2), ylim=(10, 12000), xlabel="格子總數", ylabel="每秒更新幾百萬格（對數刻度）")
+    ax.set_title("百萬格以上，顯卡快二十倍以上", loc="left", fontsize=15, pad=26)
+    ax.text(0, 1.02, "線＝15 次中位數，淡色帶＝最慢到最快；CPU 受同時在跑的其他工作干擾，所以帶子很寬", transform=ax.transAxes, color=INK2, fontsize=10.5)
     fig.tight_layout()
     fig.savefig(MED / "speed.png", dpi=130)
 
@@ -111,7 +115,7 @@ def verdict():
              ("E3", [e(f[20][k], f[40][k]) for k in ("St", "Cd_mean")], "各 ≤2%", all(e(f[20][k], f[40][k]) <= 0.02 for k in ("St", "Cd_mean")))]
     enough = next(d for d in ds if e(c[d]["St"], fin["St"]) <= 0.02 and e(c[d]["Cd_max"], fin["Cd_max"]) <= 0.02 and e(c[d]["Cl_max"], fin["Cl_max"]) <= 0.05)
     sp = [r for r in j("bench")["rows"] if r["cells"] >= 1e6]
-    rows.append(("F", [r["speedup_vs_cpu6"] for r in sp], "≥10 倍", min(r["speedup_vs_cpu6"] for r in sp) >= 10))
+    rows.append(("F", {"中位數": [r["speedup_vs_cpu6"] for r in sp], "對 CPU 最快一次": [r["speedup_vs_cpu6_best"] for r in sp]}, "中位數≥10 倍", min(r["speedup_vs_cpu6"] for r in sp) >= 10))
     out = {"rows": [{"id": i, "value": v, "standard": s, "pass": bool(p)} for i, v, s, p in rows], "enough_D": enough}
     (RES / "verdict.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
     for r in out["rows"]:
