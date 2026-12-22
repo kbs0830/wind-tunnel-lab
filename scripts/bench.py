@@ -9,6 +9,9 @@ from pathlib import Path
 import numpy as np
 import psutil
 
+import sys as _s
+
+_s.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from numba import set_num_threads

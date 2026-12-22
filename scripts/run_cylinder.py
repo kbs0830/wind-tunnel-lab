@@ -32,6 +32,7 @@ CASES = {
 }
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     low_priority()
     names = sys.argv[1:]
     if not names:

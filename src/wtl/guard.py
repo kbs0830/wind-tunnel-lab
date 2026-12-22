@@ -8,6 +8,7 @@ import psutil
 TEMP_LIMIT_C = 80
 BURST_S = 100.0  # 規定不超過 120 秒，留餘裕
 REST_S = 12.0
+MIN_FREE_GB = 2.0
 
 
 class TooHot(RuntimeError):
@@ -25,6 +26,10 @@ def gpu_status() -> dict:
         capture_output=True, text=True, timeout=10,
     ).stdout.strip().split(",")
     return {"temp_c": float(out[0]), "vram_mb": float(out[1]), "util": float(out[2])}
+
+
+class LowMemory(RuntimeError):
+    pass
 
 
 class GpuGuard:
@@ -46,6 +51,8 @@ class GpuGuard:
             self.max_vram = max(self.max_vram, s["vram_mb"])
             self.max_rss_mb = max(self.max_rss_mb, psutil.Process().memory_info().rss / 2**20)
             self.last = now
+            if psutil.virtual_memory().available < MIN_FREE_GB * 2**30:
+                raise LowMemory(f"系統可用記憶體低於 {MIN_FREE_GB} GB，讓給正式站")
             if s["temp_c"] > TEMP_LIMIT_C:
                 raise TooHot(f"GPU {s['temp_c']}°C > {TEMP_LIMIT_C}°C")
         self.max_burst = max(self.max_burst, now - self.t0)

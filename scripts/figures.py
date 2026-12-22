@@ -8,6 +8,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+import sys as _s
+
+_s.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parents[1]
 RES, MED = ROOT / "results", ROOT / "media"
 BLUE, ORANGE, AQUA, INK, INK2, GRID, SURF = "#338ced", "#e76624", "#00a888", "#efefef", "#9c9c9c", "#303030", "#191919"
