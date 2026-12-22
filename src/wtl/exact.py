@@ -53,7 +53,7 @@ def couette(r1, nu=0.1, u10=0.08):
     s = Sim(n, n, nu, lk=lk, uwall=wall, center=(c, c), block=200)
     for _ in range(int(1.5 * (r2 - r1) ** 2 / nu) // 200 + 1):
         frc = s.advance()
-    r, u, v = s.fields()
+    _, u, v = s.fields()
     y, x = np.mgrid[0:n, 0:n] - c
     rr = np.hypot(x, y)
     fl = ~s.solid
@@ -61,7 +61,7 @@ def couette(r1, nu=0.1, u10=0.08):
     ut = a * rr + b / rr
     ex, ey = -ut * y / rr, ut * x / rr
     err = np.sqrt(((u - ex) ** 2 + (v - ey) ** 2)[fl].sum() / (ut**2)[fl].sum())
-    tq = -4 * np.pi * nu * b * (1 + r[fl].mean())
+    tq = -4 * np.pi * nu * b
     return float(err), float(abs(frc[:, 2].mean() / tq - 1))
 
 

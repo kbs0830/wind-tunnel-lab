@@ -1,6 +1,6 @@
 """D2Q9 格子波茲曼（TRT）核心，NVIDIA Warp 版。float32，存 f - w 以減少捨入誤差。
 
-每步：bulk（拉取＋碰撞）→ links（貼物體的格子，Bouzidi 內插反彈＋量力）→ edges（入口、出口）。
+每步：bulk（拉取＋碰撞）→ links（貼物體的格子，Bouzidi 內插反彈＋量力）→ outlet（出口）；入口在 bulk 裡。
 """
 import os
 from pathlib import Path
@@ -30,6 +30,8 @@ class Params:
     magic: wp.float32
     gx: wp.float32
     cs2: wp.float32   # Smagorinsky 常數平方；0＝關
+    open_x: wp.int32  # 1＝左邊進風、右邊出風
+    comp: wp.float32  # 0＝He–Luo 不可壓平衡式（預設）；1＝一般弱可壓版（留著做對照）
 
 
 @wp.func
@@ -43,7 +45,7 @@ def pair(a: wp.float32, b: wp.float32, ep: wp.float32, em: wp.float32, op: wp.fl
 @wp.func
 def collide(f: vec9, p: Params) -> vec9:
     dr = f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] + f[8]
-    r = 1.0 + dr
+    r = 1.0 + p.comp * dr
     ux = (f[1] - f[2] + f[5] - f[6] + f[7] - f[8] + 0.5 * p.gx) / r
     uy = (f[3] - f[4] + f[5] - f[6] - f[7] + f[8]) / r
     uu = 1.5 * (ux * ux + uy * uy)
@@ -77,7 +79,8 @@ def collide(f: vec9, p: Params) -> vec9:
 
 
 @wp.kernel(enable_backward=False)
-def bulk(A: wp.array(dtype=wp.float32), B: wp.array(dtype=wp.float32), skip: wp.array(dtype=wp.uint8), p: Params):
+def bulk(A: wp.array(dtype=wp.float32), B: wp.array(dtype=wp.float32), skip: wp.array(dtype=wp.uint8), p: Params,
+         uin: wp.array(dtype=wp.float32)):
     k = wp.tid()
     if skip[k] != wp.uint8(0):
         return
@@ -92,6 +95,12 @@ def bulk(A: wp.array(dtype=wp.float32), B: wp.array(dtype=wp.float32), skip: wp.
     y0 = y * nx
     f = vec9(A[k], A[n + y0 + xm], A[2 * n + y0 + xp], A[3 * n + ym + x], A[4 * n + yp + x],
              A[5 * n + ym + xm], A[6 * n + yp + xp], A[7 * n + yp + xm], A[8 * n + ym + xp])
+    if p.open_x == 1 and x == 0:
+        # 入口＝會吹風的牆（速度反彈），牆面在 x=-0.5；6·w·u，斜向取兩格中間的風速
+        ua = uin[y]
+        f[1] = A[2 * n + k] + (2.0 / 3.0) * ua
+        f[5] = A[6 * n + k] + (1.0 / 12.0) * (ua + uin[ym // nx])
+        f[7] = A[8 * n + k] + (1.0 / 12.0) * (ua + uin[yp // nx])
     if p.wall_y == 1:
         if y == 0:
             f[3] = A[4 * n + k]
@@ -147,38 +156,42 @@ def links(A: wp.array(dtype=wp.float32), B: wp.array(dtype=wp.float32), p: Param
 
 
 @wp.func
-def feq(i: wp.int32, dr: wp.float32, ux: wp.float32, uy: wp.float32) -> wp.float32:
+def feq(i: wp.int32, dr: wp.float32, r: wp.float32, ux: wp.float32, uy: wp.float32) -> wp.float32:
     cu = 3.0 * (float(CX9[i]) * ux + float(CY9[i]) * uy)
-    return W9[i] * (dr + (1.0 + dr) * (cu + 0.5 * cu * cu - 1.5 * (ux * ux + uy * uy)))
+    return W9[i] * (dr + r * (cu + 0.5 * cu * cu - 1.5 * (ux * ux + uy * uy)))
 
 
 @wp.kernel(enable_backward=False)
-def edges(B: wp.array(dtype=wp.float32), p: Params, uin: wp.array(dtype=wp.float32)):
-    """Guo 非平衡外插：入口給速度、出口給密度（壓力）。"""
+def outlet(B: wp.array(dtype=wp.float32), p: Params):
+    """出口：壓力固定、速度照抄左邊一格；非平衡部分只留二階應力（正則化），粗格子才不會炸。"""
     y = wp.tid()
     n = p.nx * p.ny
-    for side in range(2):
-        k = wp.where(side == 0, y * p.nx + 1, y * p.nx + p.nx - 2)
-        b = wp.where(side == 0, k - 1, k + 1)
-        f = vec9()
-        for i in range(9):
-            f[i] = B[i * n + k]
-        dr = f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] + f[8]
-        ux = (f[1] - f[2] + f[5] - f[6] + f[7] - f[8]) / (1.0 + dr)
-        uy = (f[3] - f[4] + f[5] - f[6] - f[7] + f[8]) / (1.0 + dr)
-        drb = wp.where(side == 0, dr, 0.0)
-        uxb = wp.where(side == 0, uin[y], ux)
-        uyb = wp.where(side == 0, 0.0, uy)
-        for i in range(9):
-            B[i * n + b] = feq(i, drb, uxb, uyb) + f[i] - feq(i, dr, ux, uy)
+    b = y * p.nx + p.nx - 1
+    k = b - 1
+    f = vec9()
+    for i in range(9):
+        f[i] = B[i * n + k]
+    dr = f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] + f[8]
+    r = 1.0 + p.comp * dr
+    ux = (f[1] - f[2] + f[5] - f[6] + f[7] - f[8]) / r
+    uy = (f[3] - f[4] + f[5] - f[6] - f[7] + f[8]) / r
+    d = f[5] + f[6] + f[7] + f[8]
+    pxx = f[1] + f[2] + d - dr / 3.0 - r * ux * ux
+    pyy = f[3] + f[4] + d - dr / 3.0 - r * uy * uy
+    pxy = f[5] + f[6] - f[7] - f[8] - r * ux * uy
+    for i in range(9):
+        cx = float(CX9[i])
+        cy = float(CY9[i])
+        neq = 4.5 * W9[i] * ((cx * cx - 1.0 / 3.0) * pxx + (cy * cy - 1.0 / 3.0) * pyy + 2.0 * cx * cy * pxy)
+        B[i * n + b] = feq(i, 0.0, 1.0, ux, uy) + neq
 
 
 @wp.kernel(enable_backward=False)
-def init_eq(A: wp.array(dtype=wp.float32), n: wp.int32, r: wp.array(dtype=wp.float32), u: wp.array(dtype=wp.float32),
+def init_eq(A: wp.array(dtype=wp.float32), n: wp.int32, comp: wp.float32, r: wp.array(dtype=wp.float32), u: wp.array(dtype=wp.float32),
             v: wp.array(dtype=wp.float32)):
     k = wp.tid()
     for i in range(9):
-        A[i * n + k] = feq(i, r[k], u[k], v[k])
+        A[i * n + k] = feq(i, r[k], 1.0 + comp * r[k], u[k], v[k])
 
 
 @wp.kernel(enable_backward=False)
@@ -191,21 +204,22 @@ def macro(A: wp.array(dtype=wp.float32), p: Params, r: wp.array(dtype=wp.float32
         f[i] = A[i * n + k]
     dr = f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] + f[8]
     r[k] = dr
-    u[k] = (f[1] - f[2] + f[5] - f[6] + f[7] - f[8] - 0.5 * p.gx) / (1.0 + dr)
-    v[k] = (f[3] - f[4] + f[5] - f[6] - f[7] + f[8]) / (1.0 + dr)
+    u[k] = (f[1] - f[2] + f[5] - f[6] + f[7] - f[8] - 0.5 * p.gx) / (1.0 + p.comp * dr)
+    v[k] = (f[3] - f[4] + f[5] - f[6] - f[7] + f[8]) / (1.0 + p.comp * dr)
 
 
 class Sim:
     """open_x=True：左邊進風、右邊出風；False：左右週期。"""
 
     def __init__(self, nx, ny, nu, *, lk: Links | None = None, wall_y=False, open_x=False, uin=None, gx=0.0,
-                 cs=0.0, magic=3 / 16, uwall=None, center=(0.0, 0.0), rho=None, u=None, v=None,
+                 cs=0.0, magic=3 / 16, comp=False, uwall=None, center=(0.0, 0.0), rho=None, u=None, v=None,
                  device="cuda:0", block=100):
         assert block % 2 == 0
         self.nx, self.ny, self.n, self.device, self.block, self.open_x = nx, ny, nx * ny, device, block, open_x
         p = Params()
         p.nx, p.ny, p.wall_y = nx, ny, int(wall_y)
-        p.tau, p.magic, p.gx, p.cs2 = 3 * nu + 0.5, magic, gx, cs * cs
+        p.tau, p.magic, p.gx, p.cs2, p.comp = 3 * nu + 0.5, magic, gx, cs * cs, float(comp)
+        p.open_x = int(open_x)
         self.p = p
         arr = lambda a, t=wp.float32: wp.array(np.ascontiguousarray(a), dtype=t, device=device)
         self.A = wp.zeros(9 * self.n, dtype=wp.float32, device=device)
@@ -223,8 +237,8 @@ class Sim:
                 c * uu for c, uu in zip((CX[None], CY[None]), uwall(lk.wx, lk.wy)))
             self.l_args = [arr(lk.idx, wp.int32), arr(lk.q), arr(lk.body, wp.int32), arr(cw * (lk.q >= 0)), arr(rx), arr(ry)]
         if open_x:
-            assert self.nb == 0 or (not skip[:, [0, 1, -2, -1]].any())
-            skip[:, [0, -1]] = 1
+            assert not skip[:, [0, 1, -2, -1]].any()
+            skip[:, -1] = 1
         self.skip = arr(skip.reshape(-1), wp.uint8)
         uin = np.zeros(ny) if uin is None else np.asarray(uin, float)
         self.uin = arr(uin)
@@ -233,7 +247,7 @@ class Sim:
         z = np.zeros((ny, nx))
         u = (np.tile(uin[:, None], (1, nx)) if open_x else z) if u is None else u
         f0 = [np.where(self.solid, 0, a).reshape(-1) for a in (z if rho is None else rho, u, z if v is None else v)]
-        wp.launch(init_eq, self.n, [self.A, self.n] + [arr(a) for a in f0], device=device)
+        wp.launch(init_eq, self.n, [self.A, self.n, p.comp] + [arr(a) for a in f0], device=device)
         wp.copy(self.B, self.A)
         self.t = 0
         self.graph = None
@@ -247,12 +261,12 @@ class Sim:
         self.frc.zero_()
         a, b = self.A, self.B
         for s in range(self.block):
-            wp.launch(bulk, self.n, [a, b, self.skip, self.p], device=self.device)
+            wp.launch(bulk, self.n, [a, b, self.skip, self.p, self.uin], device=self.device)
             if self.nb:
                 i, q, bd, cw, rx, ry = self.l_args
                 wp.launch(links, self.nb, [a, b, self.p, i, q, bd, cw, rx, ry, self.frc, s], device=self.device)
             if self.open_x:
-                wp.launch(edges, self.ny, [b, self.p, self.uin], device=self.device)
+                wp.launch(outlet, self.ny, [b, self.p], device=self.device)
             a, b = b, a
 
     def advance(self) -> np.ndarray:
