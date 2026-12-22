@@ -1,0 +1,31 @@
+{
+ "name": "ch20_d20_comp_u100",
+ "kind": "channel",
+ "D": 20,
+ "comp": true,
+ "Re": 20,
+ "U": 0.1,
+ "nu": 0.1,
+ "tau": 0.8,
+ "Ma": 0.17320508075688773,
+ "nx": 441,
+ "ny": 82,
+ "cells": 36162,
+ "width_D": 4.1,
+ "steps": 16000,
+ "tconv": 80,
+ "init": null,
+ "ramp": 20,
+ "steady": true,
+ "Cd_mean": 5.568621635437012,
+ "Cl_mean": 0.01168148498982191,
+ "Cd_drift": 0.006237506866455078,
+ "wall_s": 0.7,
+ "guard": {
+  "max_temp_c": 54.09,
+  "max_vram_total_mb": 2270.0,
+  "max_rss_mb": 233,
+  "max_burst_s": 23.8,
+  "rests": 0
+ }
+}

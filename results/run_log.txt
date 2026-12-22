@@ -1,0 +1,17 @@
+Warp 1.20.1 initialized:
+   CUDA Toolkit 13.4, Driver 13.5
+   Devices:
+     "cpu"      : "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel"
+     "cuda:0"   : "NVIDIA GeForce RTX 3070" (8 GiB, sm_86, mempool enabled)
+   Kernel cache:
+     \\?\C:\Users\user\Desktop\wind-tunnel-lab\.warp-cache\1.20.1
+Module wtl.gpu 1a3f767 load on device 'cuda:0' took 3.33 ms  (cached)
+ch20_d20 {'Cd_drift': 0.00087, 'Cl_mean': 0.01031, 'Cd_mean': 5.59035, 'wall_s': 0.9} MLUPS 1286
+ch20_d40 {'Cd_drift': 0.00087, 'Cl_mean': 0.01058, 'Cd_mean': 5.5808, 'wall_s': 3.5} MLUPS 2642
+ch20_d80 {'Cd_drift': 0.00087, 'Cl_mean': 0.01059, 'Cd_mean': 5.57934, 'wall_s': 18.0} MLUPS 4107
+ch20_d20_comp_u100 {'Cd_drift': 0.00624, 'Cl_mean': 0.01168, 'Cd_mean': 5.56862, 'wall_s': 0.7} MLUPS 827
+ch20_d20_comp_u050 {'Cd_drift': 0.00084, 'Cl_mean': 0.01064, 'Cd_mean': 5.58613, 'wall_s': 1.4} MLUPS 827
+ch20_d20_comp_u025 {'Cd_drift': 0.00024, 'Cl_mean': 0.0104, 'Cd_mean': 5.59137, 'wall_s': 3.8} MLUPS 609
+ch100_d20 {'St': 0.29804, 'St_spread': 0.00024, 'Cd_mean': 3.29574, 'Cd_max': 3.34684, 'Cl_max': 1.00776, 'Cl_rms': 0.7242, 'settled_Cd': 1e-05, 'settled_Cl': 0.00068, 'wall_s': 1.6} MLUPS 1085
+ch100_d40 {'St': 0.29986, 'St_spread': 0.00019, 'Cd_mean': 3.21366, 'Cd_max': 3.25918, 'Cl_max': 1.00767, 'Cl_rms': 0.72376, 'settled_Cd': 0.0, 'settled_Cl': 0.00066, 'wall_s': 8.8} MLUPS 1576
+ch100_d80 {'St': 0.3001, 'St_spread': 3e-05, 'Cd_mean': 3.20608, 'Cd_max': 3.24877, 'Cl_max': 1.0168, 'Cl_rms': 0.73141, 'settled_Cd': 0.0, 'settled_Cl': 0.00014, 'wall_s': 27.1} MLUPS 2728

@@ -1,0 +1,31 @@
+{
+ "name": "ch20_d80",
+ "kind": "channel",
+ "D": 80,
+ "comp": false,
+ "Re": 20,
+ "U": 0.05,
+ "nu": 0.2,
+ "tau": 1.1,
+ "Ma": 0.08660254037844387,
+ "nx": 1761,
+ "ny": 328,
+ "cells": 577608,
+ "width_D": 4.1,
+ "steps": 128000,
+ "tconv": 80,
+ "init": null,
+ "ramp": 20,
+ "steady": true,
+ "Cd_mean": 5.579336166381836,
+ "Cl_mean": 0.010588247328996658,
+ "Cd_drift": 0.0008707046508789062,
+ "wall_s": 18.0,
+ "guard": {
+  "max_temp_c": 54.09,
+  "max_vram_total_mb": 2270.0,
+  "max_rss_mb": 233,
+  "max_burst_s": 23.0,
+  "rests": 0
+ }
+}
