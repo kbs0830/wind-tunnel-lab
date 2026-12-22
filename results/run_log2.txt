@@ -1,0 +1,61 @@
+[19:28:01] 可用 9.0 GB → scripts/run_cylinder.py ch100_d160
+ch100_d160 {'St': 0.30017, 'St_spread': 3e-05, 'Cd_mean': 3.20325, 'Cd_max': 3.24386, 'Cl_max': 1.01755, 'Cl_rms': 0.73189, 'settled_Cd': 0.0, 'settled_Cl': 2e-05, 'wall_s': 114.2} MLUPS 4207
+{'max_temp_c': 62.06, 'max_vram_total_mb': 2630.0, 'max_rss_mb': 236, 'max_burst_s': 100.0, 'rests': 1} 
+（結束碼 0）
+[19:31:50] 可用 7.1 GB → scripts/run_cylinder.py ch100_d40_u025
+ch100_d40_u025 {'St': 0.30125, 'St_spread': 0.00022, 'Cd_mean': 3.20995, 'Cd_max': 3.24129, 'Cl_max': 0.98514, 'Cl_rms': 0.708, 'settled_Cd': 0.0, 'settled_Cl': 0.00045, 'wall_s': 7.3} MLUPS 2533
+{'max_temp_c': 46.69, 'max_vram_total_mb': 2261.0, 'max_rss_mb': 230, 'max_burst_s': 7.9, 'rests': 0} 
+（結束碼 0）
+[19:32:23] 可用 8.6 GB → scripts/run_cylinder.py free100_d10
+free100_d10 {'St': 0.16398, 'St_spread': 0.00507, 'Cd_mean': 1.38893, 'Cd_max': 1.4129, 'Cl_max': 0.31228, 'Cl_rms': 0.2142, 'settled_Cd': 0.00105, 'settled_Cl': 0.0222, 'wall_s': 2.4} MLUPS 3340
+{'max_temp_c': 0.0, 'max_vram_total_mb': 0.0, 'max_rss_mb': 0, 'max_burst_s': 2.7, 'rests': 0} 
+（結束碼 0）
+[19:32:59] 可用 7.9 GB → scripts/run_cylinder.py free100_d20
+free100_d20 {'St': 0.16534, 'St_spread': 0.00178, 'Cd_mean': 1.36139, 'Cd_max': 1.38133, 'Cl_max': 0.33696, 'Cl_rms': 0.2354, 'settled_Cd': 0.0013, 'settled_Cl': 0.00038, 'wall_s': 14.4} MLUPS 4449
+{'max_temp_c': 54.72, 'max_vram_total_mb': 2527.0, 'max_rss_mb': 231, 'max_burst_s': 14.9, 'rests': 0} 
+（結束碼 0）
+[19:33:31] 可用 9.2 GB → scripts/run_cylinder.py free100_d40
+free100_d40 {'St': 0.16591, 'St_spread': 0.00035, 'Cd_mean': 1.349, 'Cd_max': 1.35997, 'Cl_max': 0.33092, 'Cl_rms': 0.23376, 'settled_Cd': 3e-05, 'settled_Cl': 0.0, 'wall_s': 56.2} MLUPS 5013
+{'max_temp_c': 62.12, 'max_vram_total_mb': 2791.0, 'max_rss_mb': 234, 'max_burst_s': 57.4, 'rests': 0} 
+（結束碼 0）
+[19:34:54] 可用 9.6 GB → scripts/run_cylinder.py free80_d20
+free80_d20 {'St': 0.15365, 'St_spread': 0.00136, 'Cd_mean': 1.38152, 'Cd_max': 1.39096, 'Cl_max': 0.24548, 'Cl_rms': 0.17261, 'settled_Cd': 0.00021, 'settled_Cl': 0.00294, 'wall_s': 18.1} MLUPS 4424
+{'max_temp_c': 59.03, 'max_vram_total_mb': 2325.0, 'max_rss_mb': 232, 'max_burst_s': 18.9, 'rests': 0} 
+（結束碼 0）
+[19:35:38] 可用 8.3 GB → scripts/run_cylinder.py free150_d20
+free150_d20 {'St': 0.18416, 'St_spread': 0.00214, 'Cd_mean': 1.36052, 'Cd_max': 1.39564, 'Cl_max': 0.53384, 'Cl_rms': 0.36944, 'settled_Cd': 0.00141, 'settled_Cl': 0.00675, 'wall_s': 14.8} MLUPS 4329
+{'max_temp_c': 55.59, 'max_vram_total_mb': 2325.0, 'max_rss_mb': 231, 'max_burst_s': 15.2, 'rests': 0} 
+（結束碼 0）
+[19:36:18] 可用 10.7 GB → scripts/run_cylinder.py free100_d20_w20
+free100_d20_w20 {'St': 0.16761, 'St_spread': 0.00522, 'Cd_mean': 1.3862, 'Cd_max': 1.40561, 'Cl_max': 0.35781, 'Cl_rms': 0.23893, 'settled_Cd': 0.0012, 'settled_Cl': 0.02854, 'wall_s': 7.8} MLUPS 4107
+{'max_temp_c': 56.44, 'max_vram_total_mb': 2293.0, 'max_rss_mb': 231, 'max_burst_s': 8.0, 'rests': 0} 
+（結束碼 0）
+[19:36:43] 可用 7.3 GB → scripts/run_cylinder.py free100_d20_w80
+free100_d20_w80 {'St': 0.16461, 'St_spread': 0.00291, 'Cd_mean': 1.35535, 'Cd_max': 1.37568, 'Cl_max': 0.33468, 'Cl_rms': 0.23094, 'settled_Cd': 0.00145, 'settled_Cl': 0.00373, 'wall_s': 29.4} MLUPS 4358
+{'max_temp_c': 60.66, 'max_vram_total_mb': 2389.0, 'max_rss_mb': 232, 'max_burst_s': 30.4, 'rests': 0} 
+（結束碼 0）
+[19:37:39] 可用 10.6 GB → scripts/bench.py
+10 200400 {'gpu': 3085.8, 'cpu1': 297.7, 'cpu6': 905.7} x3.4
+20 800800 {'gpu': 4874.3, 'cpu1': 137.1, 'cpu6': 201.8} x24.2
+28 1569120 {'gpu': 5178.1, 'cpu1': 125.4, 'cpu6': 87.9} x58.9
+40 3201600 {'gpu': 5343.2, 'cpu1': 164.5, 'cpu6': 156.8} x34.1 
+（結束碼 0）
+[19:50:23] 可用 14.0 GB → scripts/demo.py cylinder
+cylinder tau 0.572 steps 128400 397 KB {'max_temp_c': 55.06, 'max_vram_total_mb': 2318.0, 'max_rss_mb': 288, 'max_burst_s': 104.3, 'rests': 1} 
+（結束碼 0）
+[19:53:24] 可用 12.8 GB → scripts/demo.py airfoil
+airfoil tau 0.513 steps 73200 685 KB {'max_temp_c': 53.66, 'max_vram_total_mb': 2994.0, 'max_rss_mb': 287, 'max_burst_s': 100.1, 'rests': 1} 
+（結束碼 0）
+[19:57:16] 可用 9.9 GB → scripts/demo.py train
+Traceback (most recent call last):
+  File "C:\Users\user\Desktop\wind-tunnel-lab\scripts\demo.py", line 116, in <module>
+    main(a)
+    ~~~~^^^
+  File "C:\Users\user\Desktop\wind-tunnel-lab\scripts\demo.py", line 82, in main
+    raise FloatingPointError(f"發散，第 {s.t} 步")
+FloatingPointError: 發散，第 36180 步 
+（結束碼 1）
+[19:57:47] 可用 10.7 GB → -m pytest -q tests
+........                                                                 [100%]
+8 passed in 12.14s 
+（結束碼 0）

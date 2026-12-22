@@ -55,7 +55,7 @@ def train(x0, y0, length, h):
 
 CASES = {
     "cylinder": dict(title="圓柱後面的漩渦", sub="Re = 100", um=0.05, size=48, re=100, body=circle(290.3, 360.2, 24),
-                     warm=90, secs=14, block=100, scale=5.0, cs=0.0),
+                     warm=90, secs=14, block=100, scale=3.0, cs=0.0),
     "airfoil": dict(title="機翼（NACA 4412，仰角 14°）", sub="Re = 5,000（真飛機是幾百萬以上）", um=0.06, size=360, re=5000,
                     body=polygon(naca4(360, 0.04, 0.4, 0.12, 14, 250, 400)), warm=8, secs=14, block=60, scale=26.0, cs=0.1),
     "train": dict(title="高速列車外形（自己畫的形狀）", sub="Re = 3,000（以車高算；真車約一千萬以上）", um=0.06, size=130, re=3000,
@@ -71,7 +71,8 @@ def main(name):
     yy, xx = np.mgrid[0:NY, 0:NX]
     v = 0.1 * c["um"] * np.exp(-(((xx - 450) / 60) ** 2) - ((yy - 360) / 60) ** 2)
     s = Sim(NX, NY, nu, lk=build_links(NX, NY, [c["body"]]), open_x=True, wall_y=c.get("wall", False), uin=uin,
-            u=np.zeros((NY, NX)), v=v, cs=c["cs"], block=c["block"])
+            # 低黏性時 Λ=3/16 會讓入口長出橫條紋雜訊；展示改成反對稱部分一步鬆弛（驗證題不受影響，仍用 3/16）
+            magic=0.5 * 3 * nu if c["cs"] else 3 / 16, u=np.zeros((NY, NX)), v=v, cs=c["cs"], block=c["block"])
     g = GpuGuard()
     n = int(c["warm"] * c["size"] / c["um"] / c["block"])
     ramp = n // 4

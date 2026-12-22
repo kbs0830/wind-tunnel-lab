@@ -22,15 +22,32 @@ from wtl.geometry import build_links, circle
 from wtl.guard import GpuGuard, gpu_status, low_priority
 
 DS = (10, 20, 28, 40)
-REPS = 7
+REPS = 15
+P_CORES = [0, 2, 4, 6, 8, 10]  # 6 顆效能核心各一條，讓 CPU 用最有利的條件跑
 
 
-def wait_idle(limit=60, timeout=600):
+def wait_idle(limit=60, timeout=1200):
     t = time.time()
-    while (c := psutil.cpu_percent(2.0)) >= limit:
+    while (c := psutil.cpu_percent(0.7)) >= limit:
         if time.time() - t > timeout:
             raise SystemExit(f"等了 {timeout} 秒 CPU 仍 {c}%，沒有測")
     return c
+
+
+def sample(fn):
+    """跑一次，回傳（秒數, 其他程式同時用掉的 CPU %）。"""
+    me = psutil.Process()
+    s0, p0, t = psutil.cpu_times(), me.cpu_times(), time.perf_counter()
+    fn()
+    dt = time.perf_counter() - t
+    s1, p1 = psutil.cpu_times(), me.cpu_times()
+    busy = sum(s1) - sum(s0) - (s1.idle - s0.idle)  # interrupt、dpc 算忙，誤差很小
+    other = busy - (p1.user + p1.system - p0.user - p0.system)
+    return dt, max(0.0, 100 * other / (dt * psutil.cpu_count()))
+
+
+def stats(v, bg):
+    return {"mlups": st.median(v), "min": min(v), "max": max(v), "samples": [round(x, 1) for x in v], "other_cpu_pct": [round(x) for x in bg]}
 
 
 def cpu_sim(d, info, threads):
@@ -41,43 +58,39 @@ def cpu_sim(d, info, threads):
 
 def main():
     low_priority()
+    psutil.Process().cpu_affinity(P_CORES)
     rows, guard = [], GpuGuard()
     for d in DS:
         g, info = setup("free", d, 100, 0.05)
         cells = info["cells"]
         row = {"D": d, "cells": cells, "nx": info["nx"], "ny": info["ny"]}
-        for _ in range(5):
-            g.advance()
-        blocks = max(2, int(1.0 * 2.5e9 / cells / g.block))
-        load = wait_idle()
-        v = []
-        for _ in range(REPS):
-            t = time.perf_counter()
-            for _ in range(blocks):
-                g.advance()
-            v.append(cells * blocks * g.block / (time.perf_counter() - t) / 1e6)
-            guard.tick()
-        row["gpu"] = {"mlups": st.median(v), "min": min(v), "max": max(v), "cpu_load_before": load, "status": gpu_status()}
-        del g
+        sims = {"gpu": (g, max(2, int(0.5 * 4e9 / cells / g.block)) * g.block)}
         for th in (1, 6):
-            c = cpu_sim(d, info, th)
-            set_num_threads(th)
-            n = max(4, 2 * int(1.0 * (40e6 * (1 + 0.6 * (th - 1))) / cells))
-            c.advance(4)
-            v, loads = [], []
-            for _ in range(REPS if th == 6 else 5):
-                loads.append(wait_idle())
-                t = time.perf_counter()
-                c.advance(n)
-                v.append(cells * n / (time.perf_counter() - t) / 1e6)
-            row[f"cpu{th}"] = {"mlups": st.median(v), "min": min(v), "max": max(v), "cpu_load_before": loads}
-            del c
+            sims[f"cpu{th}"] = (cpu_sim(d, info, th), max(4, 2 * int(0.4 * (90e6 if th == 1 else 200e6) / cells)))
+        for k, (s, n) in sims.items():
+            if k == "gpu":
+                fn = lambda s=s, n=n: [s.advance() for _ in range(n // s.block)]
+            else:
+                set_num_threads(int(k[3:]))
+                fn = lambda s=s, n=n: s.advance(n)
+            for _ in range(2):
+                fn()  # 暖機
+            v, bg = [], []
+            for _ in range(REPS):
+                wait_idle()
+                dt, other = sample(fn)
+                v.append(cells * n / dt / 1e6)
+                bg.append(other)
+                guard.tick()
+            row[k] = stats(v, bg)
         row["speedup_vs_cpu6"] = row["gpu"]["mlups"] / row["cpu6"]["mlups"]
+        row["speedup_vs_cpu6_best"] = row["gpu"]["mlups"] / row["cpu6"]["max"]
         row["speedup_vs_cpu1"] = row["gpu"]["mlups"] / row["cpu1"]["mlups"]
         rows.append(row)
-        print(d, cells, {k: round(row[k]["mlups"], 1) for k in ("gpu", "cpu1", "cpu6")}, f"x{row['speedup_vs_cpu6']:.1f}", flush=True)
+        print(d, cells, {k: [round(row[k][m]) for m in ("min", "mlups", "max")] for k in sims},
+              f"中位數 x{row['speedup_vs_cpu6']:.1f}，對 CPU 最快一次 x{row['speedup_vs_cpu6_best']:.1f}", flush=True)
     out = {"precision": "float32", "problem": "free cylinder Re=100, 含邊界與量力", "reps": REPS, "unit": "MLUPS（每秒百萬格更新）",
-           "cpu": "i7-12700，低於標準優先順序", "gpu": "RTX 3070", "rows": rows, "guard": guard.report(),
+           "cpu": "i7-12700，低於標準優先順序，固定在 6 顆效能核心", "gpu": "RTX 3070", "rows": rows, "guard": guard.report(),
            "rss_mb": psutil.Process().memory_info().rss // 2**20}
     (ROOT / "results" / "bench.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 

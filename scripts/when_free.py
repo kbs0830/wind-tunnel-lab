@@ -18,12 +18,14 @@ free = lambda: psutil.virtual_memory().available / 2**30
 
 def gate():
     t, hits = time.time(), 0
-    while hits < 2:
-        hits = hits + 1 if free() > NEED_GB else 0
+    while True:
+        g = free()
+        hits = hits + 1 if g > NEED_GB else 0
+        if hits == 2:  # 量完馬上跑，中間不再等
+            return g
         if time.time() - t > MAX_WAIT_S:
-            raise SystemExit(f"等太久，可用只有 {free():.1f} GB")
+            raise SystemExit(f"等太久，可用只有 {g:.1f} GB")
         time.sleep(8)
-    return free()
 
 
 def jobs(kind):
@@ -34,6 +36,8 @@ def jobs(kind):
                 yield ["scripts/run_cylinder.py", n]
     elif kind == "bench":
         yield ["scripts/bench.py"]
+    elif kind in ("cylinder", "airfoil", "train"):
+        yield ["scripts/demo.py", kind]
     elif kind == "demo":
         for n in ("cylinder", "airfoil", "train"):
             yield ["scripts/demo.py", n]
